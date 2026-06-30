@@ -1,11 +1,8 @@
 # presidio-redactor
 
-A small tool for finding personal information in documents and either marking it
-or taking it out. It looks for names, email addresses, phone numbers, home
-addresses and signatures in PDF, Word, Excel, PowerPoint, image (PNG/JPG/TIFF)
-and text (TXT/CSV/Markdown) files, including text inside scanned images.
+This is a local redaction tool implementing Microsoft Presidio. It has a preview mode which highlights what PII would be redacted from a document using the tool, and a redact mode which performs redactions in place using anonymous placeholders.
 
-The program runs entirely locally using Presidio's python packages. 
+The program runs entirely locally. 
 
 ## Installing it
 
