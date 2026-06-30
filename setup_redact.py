@@ -18,6 +18,7 @@ VENV = HERE / ".venv"
 LOCK = HERE / "requirements.lock"   # pinned + hashed (preferred)
 REQ = HERE / "requirements.txt"     # fallback (version ranges)
 SPACY_MODEL = "en_core_web_lg"
+IN_DIR = HERE / "unredacted files"  # where the user drops files to process
 
 
 def _run(args) -> None:
@@ -59,7 +60,11 @@ def main() -> int:
         _pause()
         return 1
 
-    print("\nSetup complete. Use redact_files.py to run the highlighter.")
+    IN_DIR.mkdir(exist_ok=True)  # ready for the user to drop files into
+
+    print("\nSetup complete.")
+    print(f"Put the files you want to process in: {IN_DIR}")
+    print("Then run redact_files.py.")
     _pause()
     return 0
 
