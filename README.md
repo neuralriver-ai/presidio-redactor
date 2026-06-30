@@ -3,22 +3,20 @@
 A small tool for finding personal information in documents and either marking it
 or taking it out. It looks for names, email addresses, phone numbers, home
 addresses and signatures in PDF, Word, Excel and PowerPoint files, including text
-that's part of a scanned image.
+that is part of a scanned image.
 
 Everything happens on your own machine. Nothing is uploaded and there are no
-accounts to set up; once it's installed you can unplug from the internet and it
+accounts to set up; once it is installed you can unplug from the internet and it
 still works. The detection comes from [Microsoft Presidio](https://microsoft.github.io/presidio/)
 and [spaCy](https://spacy.io/).
 
-There are two modes:
-
-- **Highlight** marks the personal information in red and leaves the text in
-  place, so you can see what was found.
-- **Redact** takes it out and replaces it with tags like `[Name]` and `[Email]`.
+There are two modes. Highlight marks the personal information in red and leaves
+the text in place, so you can see what was found. Redact takes it out and
+replaces it with tags like `[Name]` and `[Email]`.
 
 ## Installing it
 
-You'll need Python 3.10 or newer. On Windows, tick "Add Python to PATH" on the
+You will need Python 3.10 or newer. On Windows, tick "Add Python to PATH" on the
 first screen of the installer.
 
 Then run `setup_redact.py` (double-click it on Windows, or `python3 setup_redact.py`
@@ -40,8 +38,8 @@ python redact_files.py --mode highlight
 python redact_files.py --mode redact --pii-threshold 0.6
 ```
 
-`--pii-threshold` runs from 0 to 1 and defaults to 0.5. Raise it if you're seeing
-too many false positives.
+`--pii-threshold` runs from 0 to 1 and defaults to 0.5. Raise it if you are
+seeing too many false positives.
 
 ## How the modes handle each format
 
@@ -49,10 +47,10 @@ Word, Excel and PowerPoint files keep their format either way: highlight marks
 the text red, redact swaps it for `[Name]`/`[Email]` tags.
 
 PDFs are the exception. Highlighting draws red marks over the text. Redacting
-can't safely rewrite text inside a PDF, so instead each page is turned into an
-image with the sensitive parts blacked out. That actually removes the underlying
-text rather than just covering it, but it means the redacted PDF is no longer
-selectable text and the file is a bit larger.
+cannot safely rewrite text inside a PDF, so instead each page is turned into an
+image with the sensitive parts blacked out. This removes the underlying text
+instead of covering it, though it means the redacted PDF is no longer selectable
+text and the file is a bit larger.
 
 Text inside images gets the same treatment: a red box when highlighting, a solid
 black fill when redacting.
@@ -60,10 +58,10 @@ black fill when redacting.
 ## Worth knowing
 
 A highlighted file is a preview, not a safe copy. It still contains all the
-original information, only marked, so don't pass it on as if it were cleaned.
+original information, only marked, so do not pass it on as if it were cleaned.
 
 No automatic detection is perfect. It will occasionally miss something unusual or
-flag something that isn't a person, like a heading, so look over the results
+flag something that is not a person, like a heading, so look over the results
 before relying on them.
 
 On Windows, keep the folder somewhere with a short path such as
@@ -81,6 +79,6 @@ locations, dates and amounts are left alone on purpose.
 
 ## License
 
-MIT, © NeuralRiver. Built on Microsoft Presidio, spaCy, pdfplumber, pypdf,
-pypdfium2, python-docx, openpyxl, python-pptx and RapidOCR, each under its own
-license.
+MIT, copyright NeuralRiver. Built on Microsoft Presidio, spaCy, pdfplumber,
+pypdf, pypdfium2, python-docx, openpyxl, python-pptx and RapidOCR, each under its
+own license.
