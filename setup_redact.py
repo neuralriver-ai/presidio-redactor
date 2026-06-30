@@ -53,8 +53,11 @@ def main() -> int:
             install += ["--require-hashes"]
         _run(install + ["-r", req])
 
-        # Language model used for name detection.
-        _run([py, "-m", "spacy", "download", SPACY_MODEL])
+        # The language model is pinned + hash-verified in the lock, so it is
+        # installed by the command above. Only fetch it separately when falling
+        # back to the unpinned requirements.txt.
+        if req is REQ:
+            _run([py, "-m", "spacy", "download", SPACY_MODEL])
     except subprocess.CalledProcessError as e:
         print(f"\nSetup failed (exit {e.returncode}). Send this output to your contact.")
         _pause()
