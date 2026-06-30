@@ -9,6 +9,7 @@ text is removed (output -> "redacted files/"). Double-click and pick a mode, or:
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import sys
@@ -71,6 +72,20 @@ except ModuleNotFoundError:  # in-repo: use the pipeline's package
 
 BASE = Path(__file__).resolve().parent
 IN_DIR = BASE / "unredacted files"
+CONFIG = BASE / "config.json"
+DEFAULT_THRESHOLD = 0.5
+
+
+def _config_threshold() -> float:
+    """Read pii_threshold from config.json, or the default if it's missing/bad."""
+    try:
+        value = float(json.loads(CONFIG.read_text(encoding="utf-8"))["pii_threshold"])
+    except FileNotFoundError:
+        return DEFAULT_THRESHOLD
+    except (ValueError, KeyError, TypeError, OSError) as e:
+        print(f"(Ignoring config.json: {e}; using {DEFAULT_THRESHOLD})")
+        return DEFAULT_THRESHOLD
+    return max(0.0, min(1.0, value))
 
 
 def _ask_mode() -> str:
@@ -120,9 +135,14 @@ def main(argv=None) -> int:
     )
     p.add_argument("--mode", choices=["highlight", "redact"],
                    help="highlight (mark in red) or redact (replace with [Name]).")
-    p.add_argument("--pii-threshold", type=float, default=0.5,
-                   help="0-1; higher = fewer false alarms (default 0.5).")
+    p.add_argument("--pii-threshold", type=float, default=None,
+                   help="0-1; higher = fewer false alarms. Overrides config.json "
+                   "(default 0.5).")
     args = p.parse_args(argv)
+
+    threshold = args.pii_threshold
+    if threshold is None:
+        threshold = _config_threshold()
 
     mode = args.mode
     if mode is None:
@@ -141,7 +161,7 @@ def main(argv=None) -> int:
         print(f"Put PDF/Word/Excel/PowerPoint files in:\n  {IN_DIR}\nthen run again.")
         return 1
 
-    anon = Anonymizer(score_threshold=args.pii_threshold)
+    anon = Anonymizer(score_threshold=threshold)
     anon._ensure_engines()
     detect = anon.detect
     ocr = load_ocr()

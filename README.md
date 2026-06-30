@@ -31,6 +31,11 @@ python redact_files.py --mode redact --pii-threshold 0.6
 `--pii-threshold` runs from 0 to 1 and defaults to 0.5. Raise it if you are
 seeing too many false positives.
 
+## Settings
+
+To change the threshold without the command line, edit `pii_threshold` in
+`config.json`. A `--pii-threshold` flag overrides it for that run.
+
 ## License
 
 MIT, copyright NeuralRiver. Built on Microsoft Presidio, spaCy, pdfplumber,
