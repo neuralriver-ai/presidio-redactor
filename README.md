@@ -1,82 +1,86 @@
 # presidio-redactor
 
-Find personal information — **names, emails, phone numbers, home addresses,
-signatures** — in your documents and either **highlight** it (mark in red, keep
-the text) or **redact** it (replace with `[Name]`, `[Email]`, … tags).
+A small tool for finding personal information in documents and either marking it
+or taking it out. It looks for names, email addresses, phone numbers, home
+addresses and signatures in PDF, Word, Excel and PowerPoint files, including text
+that's part of a scanned image.
 
-Runs **entirely on your own computer** — no cloud, no accounts, nothing is
-uploaded. Detection is powered by [Microsoft Presidio](https://microsoft.github.io/presidio/)
-+ [spaCy](https://spacy.io/).
+Everything happens on your own machine. Nothing is uploaded and there are no
+accounts to set up; once it's installed you can unplug from the internet and it
+still works. The detection comes from [Microsoft Presidio](https://microsoft.github.io/presidio/)
+and [spaCy](https://spacy.io/).
 
-Works on: **PDF, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`)** —
-including text baked into images (OCR).
+There are two modes:
 
----
+- **Highlight** marks the personal information in red and leaves the text in
+  place, so you can see what was found.
+- **Redact** takes it out and replaces it with tags like `[Name]` and `[Email]`.
 
-## Setup (once)
+## Installing it
 
-1. Install **Python 3.10+** from <https://www.python.org/downloads/>. On Windows,
-   tick **"Add Python to PATH"** on the first screen.
-2. Run **`setup_redact.py`** (double-click on Windows, or `python3 setup_redact.py`).
-   It creates a private virtual environment next to the script and installs the
-   pinned dependencies plus the language model (~560 MB, downloaded once). Your
-   system Python is left untouched.
+You'll need Python 3.10 or newer. On Windows, tick "Add Python to PATH" on the
+first screen of the installer.
 
-Setup is the only step that needs internet. After it, the tool runs **fully
-offline** — your documents never leave your machine.
+Then run `setup_redact.py` (double-click it on Windows, or `python3 setup_redact.py`
+in a terminal). The first run builds a private environment next to the script and
+downloads the model it uses to spot names, which is about 560 MB, so give it a few
+minutes. This is the only step that needs the internet.
 
-## Usage
+## Using it
 
-1. Put your files in the **`unredacted files/`** folder (created next to the
-   script on first run).
-2. Run **`redact_files.py`** (double-click, or `python3 redact_files.py`) and
-   choose a mode:
-   - **Highlight** → marked-up copies in `highlighted files/`
-   - **Redact** → cleaned copies in `redacted files/`
+Put the files you want to check into the `unredacted files` folder (it shows up
+next to the script after setup). Run `redact_files.py` and pick highlight or
+redact when it asks. Highlighted copies go to `highlighted files`; redacted ones
+go to `redacted files`.
 
-Command line:
+To skip the prompt, run it from a terminal:
 
 ```
-python redact_files.py --mode highlight        # or: redact
+python redact_files.py --mode highlight
 python redact_files.py --mode redact --pii-threshold 0.6
 ```
 
-`--pii-threshold` (0–1, default 0.5): higher = fewer false positives.
+`--pii-threshold` runs from 0 to 1 and defaults to 0.5. Raise it if you're seeing
+too many false positives.
 
-## What each mode produces
+## How the modes handle each format
 
-| Format | Highlight | Redact |
-|--------|-----------|--------|
-| Word / Excel / PowerPoint | PII marked in red | PII text replaced with `[Name]`, `[Email]`, … |
-| PDF | red highlight annotations | page **flattened to an image** with black boxes — the original text is removed, not just covered |
-| Images (inside any file) | red box + label | region filled solid black |
+Word, Excel and PowerPoint files keep their format either way: highlight marks
+the text red, redact swaps it for `[Name]`/`[Email]` tags.
 
-## Important notes
+PDFs are the exception. Highlighting draws red marks over the text. Redacting
+can't safely rewrite text inside a PDF, so instead each page is turned into an
+image with the sensitive parts blacked out. That actually removes the underlying
+text rather than just covering it, but it means the redacted PDF is no longer
+selectable text and the file is a bit larger.
 
-- **Highlight is a preview, not a cleaned file.** Highlighted copies still
-  contain all the original personal data — do **not** treat them as safe to share.
-- **Redacted PDFs become images** (not text-selectable, larger files). That's the
-  cost of removing the underlying text rather than merely hiding it.
-- **Always review the output.** Automated detection can miss unusual cases or
-  over-mark (e.g. a heading that looks like a name).
-- **Windows:** keep the folder path short (e.g. `C:\presidio-redactor`) — some
-  dependencies have deeply nested files that can hit the 260-character path limit.
-- **Mac/Linux:** run from a terminal (`python3 redact_files.py`); double-clicking
-  a `.py` opens an editor.
+Text inside images gets the same treatment: a red box when highlighting, a solid
+black fill when redacting.
 
-## Privacy
+## Worth knowing
 
-Everything runs locally. After setup you can disconnect from the internet and it
-still works. No document content is ever sent anywhere; there is no telemetry.
+A highlighted file is a preview, not a safe copy. It still contains all the
+original information, only marked, so don't pass it on as if it were cleaned.
 
-## Detection
+No automatic detection is perfect. It will occasionally miss something unusual or
+flag something that isn't a person, like a heading, so look over the results
+before relying on them.
 
-Reliable: emails, phone numbers, person names. Heuristic (may need tuning): home
-addresses and textual signatures. Company names, locations, dates, and monetary
-amounts are deliberately left intact.
+On Windows, keep the folder somewhere with a short path such as
+`C:\presidio-redactor`. A couple of the dependencies have very deeply nested
+files, and a long path can hit the old 260-character limit.
+
+On Mac and Linux, run it from a terminal with `python3 redact_files.py`.
+Double-clicking a `.py` usually just opens an editor.
+
+## What it catches
+
+Emails, phone numbers and names are picked up reliably. Home addresses and
+written signatures are more of a best guess and may need tuning. Company names,
+locations, dates and amounts are left alone on purpose.
 
 ## License
 
-[MIT](LICENSE) © NeuralRiver. Built on Microsoft Presidio, spaCy, pdfplumber,
-pypdf, pypdfium2, python-docx, openpyxl, python-pptx, and RapidOCR — each under
-its own permissive license.
+MIT, © NeuralRiver. Built on Microsoft Presidio, spaCy, pdfplumber, pypdf,
+pypdfium2, python-docx, openpyxl, python-pptx and RapidOCR, each under its own
+license.
