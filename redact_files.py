@@ -89,11 +89,11 @@ def _config_threshold() -> float:
 
 
 def _ask_mode() -> str:
-    print("What should I do with the personal info I find?")
-    print("  [H] Highlight - mark it in red, keep the text (a preview)")
-    print("  [R] Redact    - replace it with [Name]/[Email] tags")
+    print("Select a redaction mode:")
+    print("  [P] Preview - highlight would-be redacted PII in red")
+    print("  [R] Redact  - replace PII with [Name]/[Email] etc.")
     try:
-        ans = input("H or R [H]: ").strip().lower()
+        ans = input("P or R [P]: ").strip().lower()
     except EOFError:
         return "highlight"
     return "redact" if ans.startswith("r") else "highlight"
@@ -204,22 +204,8 @@ def main(argv=None) -> int:
     if mode == "redact":
         print(
             "\nNote: PDFs are flattened to images so the original text is removed.\n"
-            "Always review the output — automated detection can miss or over-redact."
+            "Always review the output. Automated detection can miss or over-redact."
         )
-    else:
-        print(
-            "\nWARNING: these copies still CONTAIN the personal data (only marked\n"
-            "in red). They are NOT redacted or safe to share — treat as sensitive."
-        )
-        try:
-            (out_dir / "READ ME - still contains personal data.txt").write_text(
-                "These files HIGHLIGHT personal data; they do not remove it.\n"
-                "They still contain all the original personal information and are\n"
-                "NOT safe to share externally. Treat them as sensitive.\n",
-                encoding="utf-8",
-            )
-        except OSError:
-            pass
     return 0
 
 
