@@ -2,8 +2,8 @@
 
 A small tool for finding personal information in documents and either marking it
 or taking it out. It looks for names, email addresses, phone numbers, home
-addresses and signatures in PDF, Word, Excel and PowerPoint files, including text
-that is part of a scanned image.
+addresses and signatures in PDF, Word, Excel, PowerPoint, image (PNG/JPG/TIFF)
+and text (TXT/CSV/Markdown) files, including text inside scanned images.
 
 The program runs entirely locally using Presidio's python packages. 
 

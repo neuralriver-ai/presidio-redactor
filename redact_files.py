@@ -58,12 +58,15 @@ for _p in (_HERE, *_HERE.parents):
 
 try:  # standalone: redact_formats.py sits beside this file
     from redact_formats import (  # noqa: E402
-        ENTITY_LABELS, SUPPORTED_SUFFIXES, highlight_file, load_ocr,
+        ENTITY_LABELS, SUPPORTED_SUFFIXES, highlight_file, load_ocr, output_suffix,
     )
 except ModuleNotFoundError:  # in-repo: tools/ is a package
     from tools.redact_formats import (  # noqa: E402
-        ENTITY_LABELS, SUPPORTED_SUFFIXES, highlight_file, load_ocr,
+        ENTITY_LABELS, SUPPORTED_SUFFIXES, highlight_file, load_ocr, output_suffix,
     )
+
+# Older formats we can't process without a separate converter (LibreOffice).
+LEGACY_SUFFIXES = {".doc", ".xls", ".ppt", ".rtf", ".odt", ".ods", ".odp"}
 
 try:  # standalone: anonymize.py sits beside this file
     from anonymize import Anonymizer  # noqa: E402
@@ -153,12 +156,21 @@ def main(argv=None) -> int:
     verb = "Redacting" if mode == "redact" else "Highlighting"
 
     IN_DIR.mkdir(exist_ok=True)
-    files = [
-        f for f in sorted(IN_DIR.rglob("*"))
-        if f.is_file() and f.suffix.lower() in SUPPORTED_SUFFIXES
-    ]
+    files, legacy = [], []
+    for p in sorted(IN_DIR.rglob("*")):
+        if not p.is_file():
+            continue
+        sfx = p.suffix.lower()
+        if sfx in SUPPORTED_SUFFIXES:
+            files.append(p)
+        elif sfx in LEGACY_SUFFIXES:
+            legacy.append(p)
+
+    if legacy:
+        print(f"Skipping {len(legacy)} legacy file(s) (e.g. {legacy[0].name}). "
+              "Save them as .docx/.xlsx/.pptx and re-run.\n")
     if not files:
-        print(f"Put PDF/Word/Excel/PowerPoint files in:\n  {IN_DIR}\nthen run again.")
+        print(f"Put your files in:\n  {IN_DIR}\nthen run again.")
         return 1
 
     anon = Anonymizer(score_threshold=threshold)
@@ -176,7 +188,7 @@ def main(argv=None) -> int:
     last_len = 0  # for clearing the live line
     for i, f in enumerate(files, 1):
         rel = f.relative_to(IN_DIR)
-        out = out_dir / rel.with_name(f"{rel.stem}{tag}{rel.suffix.lower()}")
+        out = out_dir / rel.with_name(f"{rel.stem}{tag}{output_suffix(rel.suffix, mode)}")
         prefix = f"  [{i}/{n}] {rel.as_posix()}"
 
         progress = None

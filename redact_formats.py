@@ -28,7 +28,9 @@ ENTITY_LABELS = {
     "SIGNATURE": "Signature",
 }
 
-SUPPORTED_SUFFIXES = {".docx", ".xlsx", ".pptx", ".pdf"}
+_IMAGE_EXT = {".png", ".jpg", ".jpeg", ".tiff", ".tif", ".bmp", ".gif"}
+_TEXT_EXT = {".txt", ".csv", ".md"}
+SUPPORTED_SUFFIXES = {".docx", ".xlsx", ".pptx", ".pdf"} | _IMAGE_EXT | _TEXT_EXT
 
 _RED_HEX = "C00000"
 _RED_RGB = (0xC0, 0x00, 0x00)
@@ -585,12 +587,100 @@ def highlight_pdf(in_path: Path, out_path: Path, detect: Detector, ocr=None,
     return counts
 
 
+def highlight_image(in_path: Path, out_path: Path, detect: Detector, ocr=None,
+                    progress=None, mode: str = "highlight") -> Counter:
+    """Standalone image: OCR it, then box (highlight) or black out (redact) the
+    regions whose text contains PII. Without OCR there is no text to find, so the
+    image is copied through unchanged."""
+    from PIL import Image
+
+    counts: Counter = Counter()
+    if ocr is None:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(Path(in_path).read_bytes())
+        return counts
+
+    if progress:
+        progress(0.0, "reading image")
+    pil = Image.open(str(in_path)).convert("RGB")
+    counts += _box_image(pil, detect, ocr, mode)
+
+    ext = Path(out_path).suffix.lower().lstrip(".")
+    fmt = {"jpg": "JPEG", "jpeg": "JPEG", "tif": "TIFF", "tiff": "TIFF"}.get(
+        ext, ext.upper()
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    pil.save(str(out_path), format=fmt)
+    if progress:
+        progress(1.0, "done")
+    return counts
+
+
+def _highlight_line_html(text: str, spans: List[Span], html_mod) -> str:
+    out, cursor = [], 0
+    for s in sorted(spans, key=lambda s: s.start):
+        out.append(html_mod.escape(text[cursor:s.start]))
+        out.append(
+            '<span style="background:#ff1e1e;color:#fff;border-radius:3px">'
+            + html_mod.escape(text[s.start:s.end]) + "</span>"
+        )
+        cursor = s.end
+    out.append(html_mod.escape(text[cursor:]))
+    return "".join(out)
+
+
+def highlight_text(in_path: Path, out_path: Path, detect: Detector, ocr=None,
+                   progress=None, mode: str = "highlight") -> Counter:
+    """Plain text / CSV / Markdown. Redact replaces PII with [Label] tags and
+    keeps the format; highlight has no colour in plain text, so it writes an HTML
+    preview with the PII marked in red (see ``output_suffix``)."""
+    import html as html_mod
+
+    counts: Counter = Counter()
+    lines = Path(in_path).read_text(encoding="utf-8", errors="replace").splitlines()
+    n = len(lines) or 1
+    out_body = []
+    for i, line in enumerate(lines):
+        if progress and i % 50 == 0:
+            progress(i / n, "reading text")
+        spans = _dedupe(detect(line))
+        for s in spans:
+            counts[s.entity_type] += 1
+        if mode == "redact":
+            out_body.append(_redact_text(line, spans) if spans else line)
+        else:
+            out_body.append(_highlight_line_html(line, spans, html_mod))
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    if mode == "redact":
+        out_path.write_text("\n".join(out_body), encoding="utf-8")
+    else:
+        out_path.write_text(
+            "<!doctype html><meta charset=utf-8>\n"
+            '<pre style="white-space:pre-wrap;font-family:monospace">\n'
+            + "\n".join(out_body) + "\n</pre>\n",
+            encoding="utf-8",
+        )
+    return counts
+
+
+def output_suffix(in_suffix: str, mode: str) -> str:
+    """The output extension for a given input. Text files highlight to HTML
+    (plain text can't show colour); everything else keeps its extension."""
+    suffix = in_suffix.lower()
+    if suffix in _TEXT_EXT and mode != "redact":
+        return ".html"
+    return suffix
+
+
 _HIGHLIGHTERS = {
     ".docx": highlight_docx,
     ".xlsx": highlight_xlsx,
     ".pptx": highlight_pptx,
     ".pdf": highlight_pdf,
 }
+_HIGHLIGHTERS.update({e: highlight_image for e in _IMAGE_EXT})
+_HIGHLIGHTERS.update({e: highlight_text for e in _TEXT_EXT})
 
 
 def highlight_file(in_path: Path, out_path: Path, detect: Detector, ocr=None,
