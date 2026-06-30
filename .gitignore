@@ -1,0 +1,14 @@
+# Private environment created by setup_redact.py
+.venv/
+
+# Runtime work folders
+unredacted files/
+highlighted files/
+redacted files/
+
+# Client-facing docs are distributed separately, not tracked in the public repo
+*.pdf
+
+# Python
+__pycache__/
+*.pyc

@@ -1,0 +1,10 @@
+presidio-analyzer>=2.2
+presidio-anonymizer>=2.2
+spacy>=3.7
+python-docx>=1.1      # .docx
+openpyxl>=3.1         # .xlsx
+python-pptx>=0.6.23   # .pptx
+pdfplumber>=0.11      # .pdf
+pypdf>=4.0            # .pdf
+rapidocr-onnxruntime>=1.2,<2   # OCR for text inside images
+pillow>=10            # image handling
